@@ -1,66 +1,84 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client';
+
+import { useEffect, useState } from "react";
+import { Countries } from "./types";
+import { getAllCountries, getCountriesByRegion } from "./lib/utils";
+import { CountryList } from "./components/CountryList";
+import { AxiosError } from "axios";
 
 export default function Home() {
+  
+  const [countries, setCountries] = useState<Countries>([]);
+  const [filteredCountries, setFilteredCountries] = useState<Countries>([]);
+  const [query, setQuery] = useState<string>("");
+  const [region, setRegion] = useState<string>("all");
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string>("");
+
+ 
+  useEffect(() => {
+    setLoading(true);
+    setError("");
+
+    const fetchCountries = async () => {
+      try {
+        const data =
+          region === "all"
+            ? await getAllCountries()
+            : await getCountriesByRegion(region);
+
+        setCountries(data);
+        setFilteredCountries(data); // 👈 importante
+      } catch (e) {
+        const err = e as AxiosError;
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCountries();
+  }, [region]);
+
+  
+  const handleSearch = () => {
+    const result = countries.filter((country) =>
+      country.name.common.toLowerCase().includes(query.toLowerCase())
+    );
+
+    setFilteredCountries(result);
+  };
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="Home">
+      <h1>Buscador de Países</h1>
+
+      <input
+        type="text"
+        placeholder="Buscar país"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+
+      <button onClick={handleSearch}>
+        Buscar
+      </button>
+
+      <select value={region} onChange={(e) => setRegion(e.target.value)}>
+        <option value="all">Todos</option>
+        <option value="africa">África</option>
+        <option value="americas">América</option>
+        <option value="asia">Asia</option>
+        <option value="europe">Europa</option>
+        <option value="oceania">Oceanía</option>
+      </select>
+
+      {loading && <p>Loading...</p>}
+      {error && <p>Error: {error}</p>}
+
+      {!loading && !error && (
+        <CountryList countries={filteredCountries} />
+      )}
     </div>
   );
 }
