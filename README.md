@@ -1,6 +1,4 @@
-Aquí lo tienes **listo para copiar directamente en tu README.md**, con la instalación en **tercera persona** y la explicación en **primera persona** 👇
 
----
 
 # Cómo ejecutar este proyecto
 
